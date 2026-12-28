@@ -32,3 +32,40 @@ test('Sync reads archived bot chats, deduplicates and orders them without messag
   assert.deepEqual(sync.bots.map(bot=>bot.username),['ArchivedBot','NewsBot'])
   assert.deepEqual(await telegram('disconnect',{},sync,FakeTelegram),{step:'setup'})
 })
+
+test('A TCP failure retries with WebSocket before requesting a single login code',async()=>{
+  const calls=[]
+  class Retry extends FakeTelegram {
+    constructor(session,id,hash,options){super();this.web=!!options.transport}
+    async connect(){
+      calls.push(this.web?'ws':'tcp')
+      if(!this.web) throw Error('network unavailable')
+    }
+    async sendCode(){
+      calls.push('send')
+      return {phoneCodeHash:'test'}
+    }
+    async invoke(request){
+      assert.equal(request.phoneCodeHash,'test')
+      assert.equal(request.phoneCode,'12345')
+      return {className:'auth.Authorization'}
+    }
+    async getMe(){return {id:123,firstName:'Owner'}}
+  }
+  const pending=await telegram('send',{apiId:123,hash:'0'.repeat(32),phone:'+123456789'},{step:'setup'},Retry)
+  const account=await telegram('code',{code:'12345'},pending,Retry)
+  assert.deepEqual(calls,['tcp','ws','send','ws'])
+  assert.equal(account.step,'connected')
+  assert.equal(account.account,'Owner')
+  assert.equal(account.phoneCodeHash,undefined)
+  assert.equal(account.phone,undefined)
+})
+
+test('A rejected Telegram code leaves the login challenge available for a retry', async()=>{
+  class InvalidCode extends FakeTelegram {
+    async invoke(){throw {errorMessage:'PHONE_CODE_INVALID'}}
+  }
+  const state={step:'code',apiId:123,apiHash:'0'.repeat(32),phone:'+123456789',phoneCodeHash:'retry'}
+  await assert.rejects(()=>telegram('code',{code:'12345'},state,InvalidCode),/Incorrect code/)
+  assert.equal(state.phoneCodeHash,'retry')
+})
