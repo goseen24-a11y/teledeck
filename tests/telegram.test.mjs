@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {Api} from 'teleproto'
 import {telegram} from '../lib/telegram.mjs'
 
 class FakeTelegram {
@@ -8,6 +9,16 @@ class FakeTelegram {
   async connect() {}
   async sendCode() {return {phoneCodeHash:'test'}}
   async invoke(request) {
+    if (request.className==='messages.GetDialogs') {
+      const items=[]
+      for await(const entry of this.iterDialogs({folder:request.folderId})) if(entry.isUser) items.push(entry)
+      const rows=items.map(item=>({...item,peer:new Api.PeerUser({userId:item.entity.id})}))
+      return new Api.messages.Dialogs({
+        dialogs:rows.map(row=>new Api.Dialog({peer:row.peer,topMessage:row.entity.id})),
+        users:rows.map(row=>row.entity),chats:[],
+        messages:rows.map(row=>({peerId:row.peer,id:row.entity.id,date:row.date}))
+      })
+    }
     if (request.className==='auth.SignIn') throw {errorMessage:'SESSION_PASSWORD_NEEDED'}
   }
   async destroy() {}

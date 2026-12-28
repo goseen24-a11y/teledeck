@@ -4,8 +4,9 @@ import Link from 'next/link'
 import {Bot, ArrowUpRight, LayoutGrid, Settings2, List, ShieldCheck, Search,
   RefreshCw, Star, Send, Copy, Check, ChevronDown, LogOut, BadgeCheck, ArrowRight,
   LockKeyhole, LoaderCircle, Clapperboard, Music2, Languages, CloudSun, Gamepad2,
-  Newspaper, Bell, Gem, CircleHelp} from 'lucide-react'
-import {selectBots} from '../lib/core.mjs'
+  Newspaper, Bell, Gem, CircleHelp, X} from 'lucide-react'
+import AddBot from './AddBot'
+import {selectBots,favoriteKey,unavailableReason} from '../lib/core.mjs'
 import ChatSettings from './ChatSettings'
 import Illustration from './Illustration'
 
@@ -39,6 +40,7 @@ export default function Panel({admin}) {
         if(data.error) {fail(data.error); break}
         if(!response.ok && !data.step) throw Error()
         command=['code','password'].includes(command) && data.step==='connected' ? 'sync' : ''
+        if(!command) return data
         fields={}
       }
     }catch{fail('Unable to reach the server. Please retry.')}
@@ -86,7 +88,7 @@ export default function Panel({admin}) {
                 </>}
                 {step==='code' && <label>Login code<input required name="code" autoComplete="one-time-code" inputMode="numeric" maxLength={10}/></label>}
                 {['password','login'].includes(step) && <label>{step==='login'?'Admin':'Telegram'} password<input type="password" required name="password" autoComplete={step==='login'?'current-password':'off'}/></label>}
-                {error && <p role="alert">{error}</p>}
+                {error && !connected && <p role="alert">{error}</p>}
                 {step==='connected' ? (busy ? <button type="button" disabled className="primary"><LoaderCircle className="spin"/>Syncing chats…</button> : <Link href="/bots" className="primary">View my bots <ArrowRight/></Link>) :
                  step!=='config' && <button className="primary" disabled={busy}>{busy?<LoaderCircle className="spin"/>:null}
                   {({login:'Sign in',setup:'Send login code',code:'Verify code',password:'Connect account'})[step]}</button>}
@@ -98,7 +100,7 @@ export default function Panel({admin}) {
               {!['login','config'].includes(step) && <button className="logout" disabled={busy} onClick={()=>request('logout')}><LogOut/>Sign out of admin</button>}
             </>}
         </section>
-        {connected && <ChatSettings key={state.chat?.version || 'off'} {...{state,request,busy}}/>}
+        {connected && <ChatSettings key={state.chat?.version || 'off'} {...{state,request,busy,error}}/>}
         </div>}
     </main>
   </>
@@ -138,11 +140,15 @@ function Directory({state,request,busy,error}) {
         {state.synced && <small>Synced {new Date(state.synced).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small>}
       </div><Illustration/>
     </section>
+    <section className="customBar">
+      <div><h2>Add by username</h2><p>Save a bot even if you haven’t chatted with it.</p></div>
+      <AddBot bots={state.bots} {...{busy,request}} onAdded={()=>{search('');filter(false);order('recent')}}/>
+    </section>
     {error && <p role="alert">{error}</p>}
     <section className="controls">
       <div className="tabs">
         <button aria-pressed={!favOnly} onClick={()=>filter(false)}>All bots <b>{state.bots.length}</b></button>
-        <button aria-pressed={favOnly} onClick={()=>filter(true)}><Star/>Favorites <b>{state.bots.filter(b=>favorites.includes(b.username)).length}</b></button>
+        <button aria-pressed={favOnly} onClick={()=>filter(true)}><Star/>Favorites <b>{state.bots.filter(b=>favorites.includes(favoriteKey(b))).length}</b></button>
       </div>
       <div className="tools">
         <div className="search"><Search/><input aria-label="Search bots" type="search" placeholder="Search bots..." value={query} onChange={e=>search(e.target.value)}/></div>
@@ -156,22 +162,31 @@ function Directory({state,request,busy,error}) {
     <div className={list?'cards rows':'cards'}>
       {results.map(bot=>{
         const {username,name,verified}=bot
-        const index=username.split('').reduce((v,c)=>v+c.charCodeAt(0),0)%icons.length
+        const handle=favoriteKey(bot)
+        const reason=unavailableReason(bot)
+        const index=handle.split('').reduce((v,c)=>v+c.charCodeAt(0),0)%icons.length
         const Icon=icons[index] || Bot
-        const starred=favorites.includes(username)
-        return <article key={username}>
+        const starred=favorites.includes(handle)
+        return <article key={bot.id || username}>
           <div className={'avatar c'+index}><Icon/></div>
           <div className="name"><h2 title={name}><span>{name}</span>{verified && <BadgeCheck aria-label="Verified"/>}</h2>
-          <span title={'@'+username}>@{username}</span></div>
-          <button className="star" aria-label={'Favorite '+name} aria-pressed={starred} onClick={()=>favorite(username)}><Star/></button>
+          <span title={username?'@'+username:'No public username'}>{username?'@'+username:'ID '+bot.id}</span>
+          {reason && <small className="restriction">{reason}</small>}</div>
+          <button className="star" aria-label={'Favorite '+name} aria-pressed={starred} onClick={()=>favorite(handle)}><Star/></button>
           <div className="actions">
-            <a aria-label={'Open '+name+' in Telegram'} href={'https://t.me/'+username} target="_blank" rel="noreferrer"><Send/>Open in Telegram<ArrowUpRight/></a>
-            <button title="Copy username" aria-label={'Copy @'+username} onClick={()=>clipboard(username)}>{copied===username?<Check/>:<Copy/>}</button>
+            {username ? <a aria-label={'Open '+name+' in Telegram'} href={'https://t.me/'+username} target="_blank" rel="noreferrer"><Send/>Open in Telegram<ArrowUpRight/></a> : <span>Unavailable</span>}
+            {bot.manual && <button className="manualTag" type="button" disabled={busy}
+              aria-label={'Remove custom entry for '+name} title="Remove custom entry"
+              onClick={()=>{
+                if(confirm(bot.inDialogs===false?'Remove this custom bot from your list? This will not delete any Telegram chats.':'Remove the custom entry? The synced Telegram chat will stay in your list.'))
+                  request('removeBot',{botId:bot.id})
+              }}>Custom <X/></button>}
+            {username && <button title="Copy username" aria-label={'Copy @'+username} onClick={()=>clipboard(username)}>{copied===username?<Check/>:<Copy/>}</button>}
           </div>
         </article>
       })}
     </div>
     {!results.length && <div className="empty"><CircleHelp/><h2>{query?'No matches':favOnly?'No favorites yet':state.synced?'No bot chats found':'Sync your Telegram chats'}</h2>
-      <p>{query?'Try another name or username.':favOnly?'Use the star on a bot to save it here.':'Start a bot chat in Telegram, then select Sync bots.'}</p></div>}
+      <p>{query?'Try another name or username.':favOnly?'Use the star on a bot to save it here.':'Add a bot by username or select Sync bots to find existing chats.'}</p></div>}
   </>
 }

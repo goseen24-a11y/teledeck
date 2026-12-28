@@ -14,11 +14,15 @@ Copy .env.example to .env.local. Set DATABASE_URL to your dedicated Neon pooled 
 
 Open http://localhost:3000/admin. Log in as admin. Use your own API ID and hash from https://my.telegram.org/apps and your phone number with country code. Enter the Telegram sign-in code and, when requested, your Telegram two-step password. Only enter them on your own trusted instance. Never send them to anyone in chat. The account must already exist. Use HTTPS in production.
 
-The first sync starts after login. Open /bots and click Sync bots to refresh. This reads direct bot dialogs, including archived chats. Deleted chats and bots without a valid public username are excluded. This does not query BotFather. The icon tiles are local illustrations. Favorites live in this browser. Telegram links open t.me.
+The first sync starts after login. Open /bots and click Sync bots to refresh. This reads direct bot dialogs, including archived chats. Deleted chats cannot be rediscovered by sync. Bots without a public username are listed by ID and cannot be published. This does not query BotFather. The icon tiles are local illustrations. Favorites live in this browser. Telegram links open t.me.
+
+## Add a bot by username
+
+On /admin or /bots, enter @username, username or a t.me/username profile URL and select Add bot. Telegram verifies the account is a bot without sending it a message. The app merges aliases and duplicate results by Telegram user ID. Saved entries survive sync even without a conversation. To remove one, click the Custom badge under My bots. This does not delete any Telegram chat. Bots with an existing chat remain in the synced list. Adding a bot never enables public access by itself.
 
 ## Public chat
 
-The homepage (/) is public. Account setup and the bot directory remain private on /admin and /bots. After upgrading, click Sync bots once to load permanent Telegram IDs. On /admin choose a bot, confirm the shared account risk and click Enable public chat. To stop access, use Turn off chat. A sync also disables sharing if the selected bot disappears. A changed configuration invalidates already open chat pages.
+The homepage (/) is public. Account setup and the bot directory remain private on /admin and /bots. After upgrading, click Sync bots once to load permanent Telegram IDs. On /admin choose a bot, confirm the shared account risk and click Enable public chat. To stop access, use Turn off chat. A sync also disables sharing if the selected bot disappears from the combined list or is no longer eligible. A changed configuration invalidates already open chat pages.
 
 Anyone on the internet can submit text and commands using the owner's identity while sharing is enabled. Use a dedicated, non-sensitive bot and Telegram account. All users share one Telegram conversation and any memory, credits, permissions or personal data the bot can access. The bot can disclose that information or act on commands. Never enable a bot with account management, payment, admin, secrets or private history features. Blocking a few well-known sensitive bots is not a general safety check.
 

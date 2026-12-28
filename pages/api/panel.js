@@ -1,6 +1,7 @@
 import {database,withAccount} from '../../lib/store.mjs'
 import {equal,issue,valid} from '../../lib/security.mjs'
 import {Problem} from '../../lib/core.mjs'
+import {removeCustom} from '../../lib/directory.mjs'
 import {configureChat} from '../../lib/chat.mjs'
 import {telegram} from '../../lib/telegram.mjs'
 
@@ -37,8 +38,11 @@ export default async function panel(req,res) {
     } else if(!valid(req.cookies.td_admin)) return res.status(401).json({step:'login'})
     const sql=await database()
     const view=await withAccount(sql,['login','status'].includes(action) ? null : {
-      action, run:state=>['enableChat','disableChat'].includes(action)
-        ? configureChat(state,req.body) : telegram(action,req.body,state)
+      action, run:state=>{
+        if(action==='removeBot') return removeCustom(state,req.body.botId)
+        if(['enableChat','disableChat'].includes(action)) return configureChat(state,req.body)
+        return telegram(action,req.body,state)
+      }
     })
     return res.json(view)
   } catch(error) {
