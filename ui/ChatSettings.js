@@ -1,3 +1,4 @@
+import DisplaySettings from './DisplaySettings'
 import AddBot from './AddBot'
 import {useState} from 'react'
 import {Globe,RefreshCw,ArrowUpRight} from 'lucide-react'
@@ -10,16 +11,17 @@ export default function ChatSettings({state,request,busy,error}){
   const [standalone,allow]=useState(!!state.chat?.standalone)
   const [accept,check]=useState(false)
   const chosen=bots.find(b=>b.id===botId && selectable(b))
-  return <section className="admin sharing">
+  return <><section className="admin sharing">
     <div className="sharingHead"><Globe/><h2>Public bot chat</h2>
       <span className={active?'pill':'private'}>{active?'Live':'Off'}</span>
     </div>
     <p>{active?'Anyone visiting the homepage can message @'+active.username+' through your Telegram account.':'Choose one bot for everyone visiting your homepage.'}</p>
     <button className="syncLink" type="button" disabled={busy} onClick={()=>request('sync')}><RefreshCw className={busy?'spin':''}/>Sync bots</button>
     <AddBot {...{request,busy}} onAdded={bot=>{select(selectable(bot)?bot.id:'');check(false)}}/>
+    {chosen && <a href="#customize" className="customizeLink">Customize buttons & text ↓</a>}
     {error && <p role="alert">{error}</p>}
     {!bots.length ? <p>Add a bot by username or sync your Telegram chats.</p> :
-      <form onSubmit={e=>{e.preventDefault();request('enableChat',{botId,standalone,accept})}}>
+      <form onSubmit={e=>{e.preventDefault();request('enableChat',{botId,standalone,accept}).then(data=>{if(data?.chat) check(false)})}}>
         <label>Bot on the homepage
           <select value={chosen?.id || ''} disabled={busy} required onChange={e=>{select(e.target.value);check(false)}}>
             <option value="">Select a bot ({bots.length})</option>
@@ -44,4 +46,6 @@ export default function ChatSettings({state,request,busy,error}){
       <button className="danger" disabled={busy} onClick={()=>request('disableChat')}>Turn off chat</button>
     </div>}
   </section>
+  {chosen && <DisplaySettings key={chosen.id} bot={chosen} saved={state.displays?.[chosen.id]} {...{request,busy,error}}/>}
+  </>
 }

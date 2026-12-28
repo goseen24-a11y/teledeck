@@ -1,3 +1,4 @@
+import {notice} from '../lib/display.mjs'
 import Head from 'next/head'
 import Link from 'next/link'
 import {useState,useEffect,useRef} from 'react'
@@ -111,14 +112,14 @@ export default function Home(){
             <div className="name"><h2><span>{bot.name}</span>{bot.verified && <BadgeCheck aria-label="Verified"/>}</h2><span>@{bot.username}</span></div>
             <span className="pill"><i/>Enabled</span>
           </div>
-          <div className="notice"><Info/><p>Messages go through the owner’s Telegram account. The owner and bot can read them. Other visitors share the same bot conversation. Avoid sharing private information.</p></div>
+          <div className="notice"><Info/><p>{bot.info && <strong className="botInfo">{bot.info}</strong>}{notice(bot.compact)}</p></div>
           <div className="messages" ref={log} role="log" aria-live="polite">
             {!items.length && <div className="welcome">
               <Illustration/>
-              <h2>Chat with {bot.name}</h2><p>Type a message or send the start command.</p>
-              <button onClick={()=>send('/start')}><MessageSquare/>/start<ArrowUpRight/></button>
+              <h2>Chat with {bot.name}</h2><p>{bot.welcome || (bot.hideStart?'Type a message to begin.':'Type a message or send the start command.')}</p>
+              {!bot.hideStart && <button onClick={()=>send('/start')}><MessageSquare/>/start<ArrowUpRight/></button>}
             </div>}
-            {items.map((m,index)=>m.note ?
+            {items.map((m,index)=>!m.text && !m.inline?.length && !m.href ? null : m.note ?
               <div key={index} role={m.alert?'alert':'status'} className="sentNote">
                 {m.text}
                 {m.href && <a href={m.href} target="_blank" rel="noopener noreferrer nofollow">Open link <ArrowUpRight/></a>}

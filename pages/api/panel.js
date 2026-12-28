@@ -2,10 +2,11 @@ import {database,withAccount} from '../../lib/store.mjs'
 import {equal,issue,valid} from '../../lib/security.mjs'
 import {Problem} from '../../lib/core.mjs'
 import {removeCustom} from '../../lib/directory.mjs'
-import {configureChat} from '../../lib/chat.mjs'
+import {saveDisplay} from '../../lib/customize.mjs'
+import {configureChat,examples} from '../../lib/chat.mjs'
 import {telegram} from '../../lib/telegram.mjs'
 
-export const config = {api:{bodyParser:{sizeLimit:'4kb'}}}
+export const config = {api:{bodyParser:{sizeLimit:'72kb'}}}
 function cookie(res,value) {
   const secure = process.env.NODE_ENV==='production' ? '; Secure' : ''
   res.setHeader('Set-Cookie','td_admin='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+(value?28800:0)+secure)
@@ -37,14 +38,19 @@ export default async function panel(req,res) {
       cookie(res,issue())
     } else if(!valid(req.cookies.td_admin)) return res.status(401).json({step:'login'})
     const sql=await database()
+    let samples
     const view=await withAccount(sql,['login','status'].includes(action) ? null : {
       action, run:state=>{
+        if(action==='saveDisplay') return saveDisplay(state,req.body)
+        if(action==='previewDisplay') return telegram('relay',{},state,undefined,async client=>{
+          samples=await examples(client,state,req.body.botId)
+        })
         if(action==='removeBot') return removeCustom(state,req.body.botId)
         if(['enableChat','disableChat'].includes(action)) return configureChat(state,req.body)
         return telegram(action,req.body,state)
       }
     })
-    return res.json(view)
+    return res.json(samples ? {samples} : view)
   } catch(error) {
     if(error instanceof Problem) return res.status(error.status).json({error:error.message})
     return res.status(500).json({error:'Check the Neon connection and session key on the server.'})

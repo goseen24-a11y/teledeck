@@ -264,3 +264,55 @@ button:disabled{cursor:not-allowed}
 .commands button{justify-content:flex-start;text-align:left;padding:10px 12px;background:#f6f5fd;flex-wrap:wrap;overflow-wrap:anywhere}
 .commands strong{color:var(--brand)}
 .commands span{font-weight:400;font-size:14px;color:var(--muted)}
+
+/* Per-bot chat customization */
+.customizeLink,.displayHead button,.displayCard .addEdit{color:var(--brand);font-size:14px}
+.customizeLink{margin:0 0 6px}
+.welcome p,.previewGreeting,.previewBubble{white-space:pre-wrap;overflow-wrap:anywhere}
+.displayCard{grid-column:1/-1;min-width:0;padding:28px;border-radius:20px;border:1px solid var(--border);background:white;scroll-margin:18px}
+.displayHead,.displayActions,.displayCard h2,.displayPreview h3,.savedRules{display:flex;align-items:center;gap:10px}
+.displayHead{justify-content:space-between;flex-wrap:wrap}
+.displayCard h2{font-size:21px;margin:0 0 7px}
+.displayCard h2 svg,.displayPreview h3 svg{color:var(--brand)}
+.displayCard p{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.displayHead button{border:1px solid #d9d3fd;padding:11px 14px}
+.sampleHint{margin-top:12px;max-width:760px}
+.displayCard fieldset{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:32px;padding:22px 0;border:none;border-top:1px solid var(--border);margin:22px 0 0;min-width:0}
+.displayCard h3{margin:8px 0 0;font-size:17px}
+.displayFields,.displayPreview,.displayCard label,.editRule{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.displayCard label{font-size:14px;font-weight:650;gap:7px}
+.displayCard .shortNotice{display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:500}
+.shortNotice input{accent-color:var(--brand);height:16px;width:16px;margin:0;flex:none}
+.displayCard textarea,.displayCard select{width:100%;font:400 15px/1.4 'DM Sans Variable',Arial,sans-serif;color:inherit}
+.displayCard textarea{resize:vertical;padding:10px 12px;border:1px solid var(--border);border-radius:10px}
+.displayCard select{text-overflow:ellipsis}
+.labelOptions{display:flex;flex-wrap:wrap;gap:7px;max-height:190px;overflow:auto;padding:4px}
+.labelOptions button{font-size:13px;max-width:100%;border:1px solid #dad4ff;background:#f2efff;color:#593cca;padding:7px 10px}
+.labelOptions span{overflow-wrap:anywhere}
+.labelOptions button[aria-pressed=false]{background:#f6f6fa;color:#707287;border-color:#e4e5ed;text-decoration:line-through}
+.labelOptions svg,.editRule svg{width:15px;height:15px}
+.editRule,.displayPreview{background:#f7f8fd;border:1px solid var(--border);padding:16px;border-radius:14px}
+.editRule button{color:#b3385d;justify-self:end;font-size:13px}
+.addEdit{justify-self:start}
+.displayPreview{position:sticky;top:14px;gap:15px;padding:20px}
+.displayPreview h3{margin:0}
+.displayPreview strong{font-size:14px}
+.previewChat{max-height:315px;overflow:auto}
+.previewChat>div{display:flex;gap:6px;flex-wrap:wrap}
+.previewBubble{font-size:15px;line-height:1.5;background:white;border-radius:13px 13px 13px 3px;padding:12px}
+.previewChat span{margin-top:6px;flex:1;text-align:center;font-size:13px;color:#5535bf;background:#ebe6ff;border-radius:9px;padding:9px;font-weight:600;overflow-wrap:anywhere}
+.displayActions{justify-content:space-between;border-top:1px solid var(--border);padding-top:18px;font-size:14px}
+.displayCard .savedRules{color:#187655;justify-content:flex-end;margin-top:12px}
+@media(max-width:800px){
+.displayCard{padding:18px}
+.displayCard fieldset{grid-template-columns:minmax(0,1fr);gap:16px}
+.displayPreview{position:static;padding:14px}
+.displayCard textarea,.displayCard select{font-size:16px}
+.displayActions{flex-wrap:wrap}
+.displayActions button{flex:auto}
+}
+@media(max-width:800px){.settingsGrid .displayCard{grid-row:2}}
+
+.botInfo{display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-height:90px;overflow:auto;color:var(--ink);margin:0 0 5px}
+.notice p{min-width:0}
+.previewNotice{padding:10px 12px;background:#edeaff;border-radius:10px}

@@ -17,7 +17,7 @@ const hints={
   setup:'Use your Telegram API credentials and your own phone number.',
   code:'Check the Telegram app on your phone for a login code. Never share this code with anyone.',
   password:'Enter your Telegram two-step verification password. It will not be saved.',
-  connected:'Sync reads your current and archived chats. Only bot details and chat dates are saved.',
+  connected:'Sync reads your current and archived chats. Only bot details and chat dates are synced.',
 }
 export default function Panel({admin}) {
   const [state,set]=useState({step:'loading'})
@@ -100,7 +100,7 @@ export default function Panel({admin}) {
               {!['login','config'].includes(step) && <button className="logout" disabled={busy} onClick={()=>request('logout')}><LogOut/>Sign out of admin</button>}
             </>}
         </section>
-        {connected && <ChatSettings key={state.chat?.version || 'off'} {...{state,request,busy,error}}/>}
+        {connected && <ChatSettings key={state.chat?.botId || 'off'} {...{state,request,busy,error}}/>}
         </div>}
     </main>
   </>
