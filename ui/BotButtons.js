@@ -17,7 +17,7 @@ function Button({item,onPress,busy,pending}){
   if(kind==='copy') return <button className={cls} type="button" onClick={copy} title="Copy to clipboard">
     <span>{copied?'Copied':item.label}</span>{copied?<Check/>:<Copy/>}</button>
   if(!['text','callback'].includes(kind)) return <button className={cls+' nativeOnly'} type="button" disabled title={item.reason}>
-    <LockKeyhole/><span>{item.label}<small>{item.reason}</small></span></button>
+    <LockKeyhole/><span>{item.label}</span></button>
   return <button type="button" className={cls} disabled={busy} onClick={()=>onPress(item)}>
     {pending===item && <LoaderCircle className="spin"/>}<span>{item.label}</span>
   </button>

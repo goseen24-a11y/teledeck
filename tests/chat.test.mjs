@@ -14,7 +14,7 @@ const body={version:enabled.chat.version,text:' /start ',botId:'13',peer:'me'}
 const incoming={id:11,message:'answer',senderId:12,peerId:{userId:12},replyToMsgId:10}
 test('Sharing is off by default and never discloses account or other chat details',()=>{
   assert.equal(publicBot(initial),null)
-  assert.deepEqual(publicBot(enabled),{name:'Clock',username:'ClockBot',verified:false,version:body.version})
+  assert.deepEqual(publicBot(enabled),{version:body.version})
   assert.equal(publicBot(configureChat(enabled,{action:'disableChat'})),null)
   assert.equal(publicBot({...enabled,bots:[]}),null)
 })

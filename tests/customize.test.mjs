@@ -24,13 +24,12 @@ test('Saving display rules rotates only the affected chat and keeps rules privat
   const state=unseal(seal(save({welcome:'   হ্যালো ',info:'News',compact:true,buttons:['/START','secret']})))
   assert.notEqual(state.chat.version,base.chat.version)
   assert.equal(state.chat.standalone,true)
-  assert.deepEqual(publicBot(state),{username:'ClockBot',name:undefined,verified:false,version:state.chat.version,
-    compact:true,hideStart:true,info:'News',welcome:'হ্যালো'})
-  const other=save({info:'Other'},'13',state)
+  assert.deepEqual(publicBot(state),{version:state.chat.version,hideStart:true})
+  const other=save({welcome:'Other',showWelcome:true},'13',state)
   assert.equal(other.chat.version,state.chat.version)
   const change=id=>configureChat(other,{action:'enableChat',accept:true,botId:id})
-  assert.equal(publicBot(change('13')).info,'Other')
-  assert.equal(publicBot(change('12')).info,'News')
+  assert.equal(publicBot(change('13')).welcome,'Other')
+  assert.equal(publicBot(change('12')).welcome,undefined)
   assert.deepEqual(save({},'12',state).displays,{})
   assert.throws(()=>save({},'777'))
   assert.throws(()=>save({},'12',{...state,step:'setup'}))
@@ -76,4 +75,18 @@ test('Invalid and oversized rules fail without overwriting saved settings',()=>{
     {welcome:'x'.repeat(501)},{onlyLines:true},{onlyButtons:'no'},{buttons:Array(121).fill('hi')}]){
     assert.throws(()=>validateDisplay({...defaults,...invalid}))
   }
+})
+test('Public output omits identity metadata, old banners, name headings and direct handle links',async()=>{
+  const bot={...base.bots[0],name:'Clock Tools',aliases:['TimeHelperBot'],verified:true}
+  const state={...base,bots:[bot],displays:{12:{...defaults,welcome:'Old greeting',info:'Private banner'}}}
+  assert.deepEqual(publicBot(state),{version:state.chat.version})
+  const result=await exchange({...client,getMessages:async()=>[{...incoming,
+    message:'Clock Tools\nTime: 4pm\n@CLOCKBOT',replyMarkup:{className:'ReplyInlineMarkup',rows:[{buttons:[
+      {className:'KeyboardButtonUrl',text:'Visit',url:'https://t.me/timehelperbot?start=here'},
+      {className:'KeyboardButtonCopy',text:'Copy',copyText:'@ClockBot'},
+      {className:'KeyboardButtonUrl',text:'Docs',url:'https://example.org'}
+    ]}]}}]},state,{text:'hi',version:state.chat.version,visitor},async()=>{})
+  assert.equal(result.replies[0].text,'Time: 4pm')
+  assert.deepEqual(result.replies[0].inline[0].map(b=>b.label),['Docs'])
+  assert.doesNotMatch(JSON.stringify(result),/Clock Tools|ClockBot|TimeHelperBot/i)
 })

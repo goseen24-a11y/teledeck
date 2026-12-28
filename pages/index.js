@@ -1,10 +1,8 @@
-import {notice} from '../lib/display.mjs'
 import Head from 'next/head'
 import Link from 'next/link'
 import {useState,useEffect,useRef} from 'react'
-import {Bot,Send,Settings2,LoaderCircle,BadgeCheck,RefreshCw,MessageSquare,Info,ArrowUpRight,Keyboard,ChevronDown} from 'lucide-react'
+import {Send,Settings2,LoaderCircle,RefreshCw,MessageSquare,ArrowUpRight,Keyboard,ChevronDown} from 'lucide-react'
 import BotButtons from '../ui/BotButtons'
-import Illustration from '../ui/Illustration'
 
 export default function Home(){
   const [bot,setBot]=useState(undefined)
@@ -76,11 +74,11 @@ export default function Home(){
       for(const item of replies) applyKeyboard(item)
       update(old=>{
         const next=[...old]
-        if(callback && data.deleted) next[index]={note:true,text:'The bot removed this menu.'}
+        if(callback && data.deleted) next[index]={note:true,text:'This menu was removed.'}
         else if(callback && data.edit) next[index]=data.edit
         if(data.answer) next.push({note:true,...data.answer})
         if(data.note) next.push({note:true,text:data.note})
-        if(!callback && !replies.length) next.push({note:true,text:'Sent to Telegram. No matching reply arrived in time.'})
+        if(!callback && !replies.length) next.push({note:true,text:'No reply received in time.'})
         return [...next,...replies]
       })
     }catch{setError('Connection lost. Your last action may already have reached the bot.')}
@@ -92,32 +90,23 @@ export default function Home(){
     }
   }
   return <>
-    <Head><title>{bot ? bot.name+' · ' : ''}Teledeck chat</title></Head>
-    <header><div className="top wrap publicTop">
-      <Link className="brand" href="/"><span><Bot/></span>Teledeck</Link>
-      <Link className="manage" href="/admin"><Settings2/>Admin panel</Link>
-    </div></header>
+    <Head><title>Chat</title></Head>
     <main className="wrap visitor">
-      {!bot ? <section className="banner offline">
-        <div>
-          <h1>Bot chat</h1>
-          <p>{bot===undefined?'Checking availability…':error || 'Chat is offline. The owner hasn’t enabled a bot yet.'}</p>
-          {bot===undefined?<LoaderCircle className="spin"/>:<button className="primary" onClick={check}><RefreshCw/>Check again</button>}
-        </div>
-        <Illustration/>
+      <div className="publicTop">
+        <h1>Chat</h1>
+        <Link className="manage" href="/admin"><Settings2/>Admin panel</Link>
+      </div>
+      {!bot ? <section className="chatbox offline">
+        {bot===undefined ? <LoaderCircle aria-label="Loading chat" className="spin"/> : <>
+          <p>{error || 'Chat is offline.'}</p>
+          <button className="primary" onClick={check}><RefreshCw/>Check again</button>
+        </>}
       </section> : <>
         <section className="chatbox">
-          <div className="chatHead">
-            <div className="avatar"><Bot/></div>
-            <div className="name"><h2><span>{bot.name}</span>{bot.verified && <BadgeCheck aria-label="Verified"/>}</h2><span>@{bot.username}</span></div>
-            <span className="pill"><i/>Enabled</span>
-          </div>
-          <div className="notice"><Info/><p>{bot.info && <strong className="botInfo">{bot.info}</strong>}{notice(bot.compact)}</p></div>
           <div className="messages" ref={log} role="log" aria-live="polite">
-            {!items.length && <div className="welcome">
-              <Illustration/>
-              <h2>Chat with {bot.name}</h2><p>{bot.welcome || (bot.hideStart?'Type a message to begin.':'Type a message or send the start command.')}</p>
-              {!bot.hideStart && <button onClick={()=>send('/start')}><MessageSquare/>/start<ArrowUpRight/></button>}
+            {!items.length && (bot.welcome || !bot.hideStart) && <div className="welcome">
+              {bot.welcome && <p>{bot.welcome}</p>}
+              {!bot.hideStart && <button className="primary" onClick={()=>send('/start')}>Start chat<ArrowUpRight/></button>}
             </div>}
             {items.map((m,index)=>!m.text && !m.inline?.length && !m.href ? null : m.note ?
               <div key={index} role={m.alert?'alert':'status'} className="sentNote">
@@ -129,7 +118,7 @@ export default function Home(){
                 {!!m.inline?.length && <BotButtons rows={m.inline} busy={busy} pending={pending}
                   onPress={button=>send('',button,index)}/>}
               </div>)}
-            {busy && <div className="typing"><LoaderCircle className="spin"/>Waiting for the bot…</div>}
+            {busy && <div className="typing"><LoaderCircle className="spin"/>Waiting for reply…</div>}
           </div>
           {error && <p role="alert">{error}</p>}
           {(keyboard || commands.length>0) && <div className="replyKeys">
@@ -137,7 +126,7 @@ export default function Home(){
               onClick={()=>showMenu(!menu)}><MessageSquare/>Commands<ChevronDown/></button>}
             {keyboard && <button className="keyboardToggle" type="button" aria-expanded={!menu && !hidden}
               onClick={()=>{ hide(menu?false:!hidden); showMenu(false) }}>
-              <Keyboard/>{hidden || menu?'Show bot keyboard':'Bot keyboard'}<ChevronDown/>
+              <Keyboard/>{hidden || menu?'Show keyboard':'Keyboard'}<ChevronDown/>
             </button>}
             {menu && <div className="buttonRows commands">
               {commands.map(cmd=><button type="button" key={cmd.label} disabled={busy}
@@ -153,8 +142,8 @@ export default function Home(){
             <button aria-label="Send message" type="submit" disabled={busy || !draft.trim()} className="primary"><Send/></button>
           </form>
         </section>
-        <p className="chatFooter">Reloading clears the conversation and buttons on this screen.</p>
       </>}
+      <div className="chatFooter"><Link href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</Link></div>
     </main>
   </>
 }

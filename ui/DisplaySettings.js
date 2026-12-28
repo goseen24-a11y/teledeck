@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {Check,Eye,EyeOff,Plus,RefreshCw,SlidersHorizontal,Trash2} from 'lucide-react'
-import {cleanText,defaults,keyFor,notice,visible} from '../lib/display.mjs'
+import {cleanText,defaults,identityFilter,keyFor,visible} from '../lib/display.mjs'
 
 const parse=text=>text.split('\n').map(s=>s.trim()).filter(Boolean)
 export default function DisplaySettings({bot,saved=defaults,request,busy,error}){
@@ -12,7 +12,8 @@ export default function DisplaySettings({bot,saved=defaults,request,busy,error})
   const [done,confirmSave]=useState(false)
   const settings={...draft,buttons:parse(draft.buttons),lines:parse(draft.lines)}
   const current=samples?.messages[sample]
-  const result=cleanText(current?.text ?? example,settings)
+  const {clean,reveals}=identityFilter(bot)
+  const result=clean(cleanText(current?.text ?? example,settings))
   const labels=[...new Set(['/start',...(samples?.commands || []),
     ...(samples?.messages.flatMap(m=>m.rows.flat()) || []),...settings.buttons])]
   function fields(data){
@@ -62,21 +63,18 @@ export default function DisplaySettings({bot,saved=defaults,request,busy,error})
     <form onSubmit={save}>
       <fieldset disabled={busy}>
         <div className="displayFields">
-          <label>Welcome message
-            <textarea rows={2} maxLength={500} value={draft.welcome} placeholder="Leave blank for the default greeting"
+          <label className="welcomeToggle"><input type="checkbox" checked={!!draft.showWelcome}
+            onChange={e=>change({showWelcome:e.target.checked})}/>Show a custom greeting before the first message</label>
+          {draft.showWelcome && <label>Welcome message
+            <textarea rows={2} maxLength={500} value={draft.welcome} placeholder="Enter your greeting"
               onChange={e=>change({welcome:e.target.value})}/>
-          </label>
-          <label>Info banner
-            <textarea rows={2} maxLength={300} value={draft.info} placeholder="Optional information above the privacy notice"
-              onChange={e=>change({info:e.target.value})}/>
-          </label>
-          <label className="shortNotice"><input type="checkbox" checked={draft.compact} onChange={e=>change({compact:e.target.checked})}/>Use a shorter shared-chat notice</label>
+          </label>}
           <h3>Buttons & commands</h3>
           <select aria-label="Button visibility" value={draft.onlyButtons?'only':'hide'} onChange={e=>change({onlyButtons:e.target.value==='only'})}>
             <option value="hide">Hide selected buttons</option>
             <option value="only">Show only selected buttons</option>
           </select>
-          <p>Tap a label to hide or show it across all menus. Visitors can still type commands.</p>
+          <p>Tap a label to hide or show it across all menus. /start controls the Start chat button. Visitors can still type commands.</p>
           <div className="labelOptions">
             {labels.map(label=>{
               const show=visible(settings,label)
@@ -107,8 +105,7 @@ export default function DisplaySettings({bot,saved=defaults,request,busy,error})
         </div>
         <aside className="displayPreview">
           <h3><Eye/>Visitor preview</h3>
-          <p className="previewNotice">{draft.info.trim() && <strong className="botInfo">{draft.info.trim()}</strong>}{notice(draft.compact)}</p>
-          <p className="previewGreeting">{draft.welcome.trim() || (visible(settings,'/start')?'Type a message or send the start command.':'Type a message to begin.')}</p>
+          {draft.showWelcome && draft.welcome.trim() && <p className="previewGreeting">{clean(draft.welcome)}</p>}
           {samples && !samples.messages.length && <p>No recent replies. Paste a sample below.</p>}
           {!!samples?.messages.length && <select value={sample} aria-label="Choose sample reply" onChange={e=>choose(Number(e.target.value))}>
             {samples.messages.map((m,i)=><option key={i} value={i}>{i+1}. {m.text.slice(0,50) || 'Button menu'}</option>)}
@@ -121,7 +118,7 @@ export default function DisplaySettings({bot,saved=defaults,request,busy,error})
           <div className="previewChat" aria-live="polite">
             {result ? <div className="previewBubble">{result}</div> :
               <p>{current || example ? 'No reply text shown' : 'Your edited reply will appear here.'}</p>}
-            {current?.rows.map((row,i)=><div key={i}>{row.filter(l=>visible(settings,l)).map((label,j)=><span key={j}>{label}</span>)}</div>)}
+            {current?.rows.map((row,i)=><div key={i}>{row.filter(l=>visible(settings,l) && !reveals(l)).map((label,j)=><span key={j}>{label}</span>)}</div>)}
           </div>
           <p>Preview buttons are inactive. Only your saved rules and greeting are stored.</p>
         </aside>
