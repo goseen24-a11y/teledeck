@@ -38,7 +38,7 @@ test('Visitors cannot change the recipient or send formatted links via the SDK',
       return [incoming,{...incoming,id:5,message:'old'}]
     }
   }
-  assert.deepEqual(await exchange(client,enabled,body,async()=>{}),['answer'])
+  assert.deepEqual(await exchange(client,enabled,body,async()=>{}),{replies:[{text:'answer'}]})
   for(const other of [next, initial]) await assert.rejects(exchange(client,other,body),/changed/)
   for(const entity of [{id:99,bot:true},{id:12,bot:false}])
     await assert.rejects(exchange({...client,getEntity:async()=>entity},enabled,body),/unavailable/)
@@ -48,7 +48,7 @@ test('Only new, matching, incoming replies are shown by default',()=>{
     {replyTo:{replyToPeerId:{userId:3}}},{replyToMsgId:null}].map(overrides=>({...incoming,...overrides}))
   assert.deepEqual(selectReplies(batch,10,'12',false),[])
   const free={...incoming,replyToMsgId:null}
-  assert.deepEqual(selectReplies([free],10,'12',true),['answer'])
+  assert.deepEqual(selectReplies([free],10,'12',true),[free])
   assert.deepEqual(selectReplies([free,{id:13,out:true}],10,'12',true),[])
 })
 test('Message length, content type and stale chat are validated',async()=>{

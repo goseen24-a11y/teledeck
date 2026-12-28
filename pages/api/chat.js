@@ -1,5 +1,6 @@
 import {database,withAccount,reserveSend} from '../../lib/store.mjs'
-import {publicBot,validateMessage,exchange} from '../../lib/chat.mjs'
+import {visitorCookie} from '../../lib/buttons.mjs'
+import {publicBot,prepareAction,exchange} from '../../lib/chat.mjs'
 import {telegram} from '../../lib/telegram.mjs'
 import {Problem} from '../../lib/core.mjs'
 
@@ -15,22 +16,22 @@ export default async function chat(req,res){
   try{
     if(!process.env.DATABASE_URL || !(process.env.SESSION_SECRET?.length>=32) ||
        !(process.env.ADMIN_PASSWORD?.length>=16)) throw new Problem('Chat is offline.',503)
-    if(sending) validateMessage(req.body)
+    const action=sending ? prepareAction(req.body,visitorCookie(req,res)) : null
     const sql=await database()
     const current=publicBot(await withAccount(sql))
     if(!sending) return res.json({bot:current})
     // Stale and unauthenticated guesses should never take the account lease.
     if(!current || current.version!==req.body.version) throw new Problem('Chat changed. Reload before sending.',409)
-    let replies=[]
+    let result
     await withAccount(sql,{action:'relay',run:async state=>{
       const bot=publicBot(state)
       if(!bot || bot.version!==req.body.version) throw new Problem('Chat changed. Reload before sending.',409)
       await reserveSend(sql)
       return telegram('relay',{},state,undefined,async client=>{
-        replies=await exchange(client,state,req.body)
+        result=await exchange(client,state,action)
       })
     }})
-    return res.json({replies})
+    return res.json(result)
   }catch(error){
     if(error instanceof Problem && [400,409,429].includes(error.status))
       return res.status(error.status).json({error:error.message})
