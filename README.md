@@ -14,7 +14,15 @@ Copy .env.example to .env.local. Set DATABASE_URL to your dedicated Neon pooled 
 
 Open http://localhost:3000/admin. Log in as admin. Use your own API ID and hash from https://my.telegram.org/apps and your phone number with country code. Enter the Telegram sign-in code and, when requested, your Telegram two-step password. Only enter them on your own trusted instance. Never send them to anyone in chat. The account must already exist. Use HTTPS in production.
 
-The first sync starts after login. Open / and click Sync bots to refresh. This reads direct bot dialogs, including archived chats. Deleted chats and bots without a valid public username are excluded. This does not query BotFather. The icon tiles are local illustrations. Favorites live in this browser. Telegram links open t.me.
+The first sync starts after login. Open /bots and click Sync bots to refresh. This reads direct bot dialogs, including archived chats. Deleted chats and bots without a valid public username are excluded. This does not query BotFather. The icon tiles are local illustrations. Favorites live in this browser. Telegram links open t.me.
+
+## Public chat
+
+The homepage (/) is public. Account setup and the bot directory remain private on /admin and /bots. After upgrading, click Sync bots once to load permanent Telegram IDs. On /admin choose a bot, confirm the shared account risk and click Enable public chat. To stop access, use Turn off chat. A sync also disables sharing if the selected bot disappears. A changed configuration invalidates already open chat pages.
+
+Anyone on the internet can submit text and commands using the owner's identity while sharing is enabled. Use a dedicated, non-sensitive bot and Telegram account. All users share one Telegram conversation and any memory, credits, permissions or personal data the bot can access. The bot can disclose that information or act on commands. Never enable a bot with account management, payment, admin, secrets or private history features. Blocking a few well-known sensitive bots is not a general safety check.
+
+Each request sends plain text (up to 1,000 characters). The server serializes sends and caps them at one per six seconds and 90 per hour across visitors. These limits are stored in teledeck_chat_limits. By default only directly linked replies from the configured bot are shown. Bots that send standalone replies need the separate opt-in. That option can expose delayed responses from other users. Replies are collected for roughly 20 seconds. There is no media or inline button support. Messages stay in Telegram and may be retained by the bot. The website keeps the displayed conversation in browser memory until reload.
 
 ## Render Blueprint
 

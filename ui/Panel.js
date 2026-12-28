@@ -6,6 +6,7 @@ import {Bot, ArrowUpRight, LayoutGrid, Settings2, List, ShieldCheck, Search,
   LockKeyhole, LoaderCircle, Clapperboard, Music2, Languages, CloudSun, Gamepad2,
   Newspaper, Bell, Gem, CircleHelp} from 'lucide-react'
 import {selectBots} from '../lib/core.mjs'
+import ChatSettings from './ChatSettings'
 import Illustration from './Illustration'
 
 const icons=[Bot,Clapperboard,Music2,Languages,CloudSun,Gamepad2,Newspaper,Bell,Gem]
@@ -53,7 +54,7 @@ export default function Panel({admin}) {
     <header><div className="wrap top">
       <Link className="brand" href="/"><span><Bot size={25} strokeWidth={2.3}/></span>Teledeck</Link>
       <nav>
-        <Link className={!admin?'active':''} href="/"><LayoutGrid/>My bots</Link>
+        <Link className={!admin?'active':''} href="/bots"><LayoutGrid/>My bots</Link>
         <Link className={admin?'active':''} href="/admin"><Settings2/>Admin panel</Link>
       </nav>
       <div className="status">{connected ? <><span className="pill"><i/>Connected</span>
@@ -62,6 +63,7 @@ export default function Panel({admin}) {
     </div></header>
     <main className="wrap">
       {directory ? <Directory {...{state,request,busy,error}}/> :
+        <div className={connected?'settingsGrid':''}>
         <section className="admin">
           {step==='loading'?<>{!error && <LoaderCircle className="spin"/>}
             {error && <><p role="alert">{error}</p><button onClick={()=>request('status')}>Retry</button></>}</> :
@@ -85,7 +87,7 @@ export default function Panel({admin}) {
                 {step==='code' && <label>Login code<input required name="code" autoComplete="one-time-code" inputMode="numeric" maxLength={10}/></label>}
                 {['password','login'].includes(step) && <label>{step==='login'?'Admin':'Telegram'} password<input type="password" required name="password" autoComplete={step==='login'?'current-password':'off'}/></label>}
                 {error && <p role="alert">{error}</p>}
-                {step==='connected' ? (busy ? <button type="button" disabled className="primary"><LoaderCircle className="spin"/>Syncing chats…</button> : <Link href="/" className="primary">View my bots <ArrowRight/></Link>) :
+                {step==='connected' ? (busy ? <button type="button" disabled className="primary"><LoaderCircle className="spin"/>Syncing chats…</button> : <Link href="/bots" className="primary">View my bots <ArrowRight/></Link>) :
                  step!=='config' && <button className="primary" disabled={busy}>{busy?<LoaderCircle className="spin"/>:null}
                   {({login:'Sign in',setup:'Send login code',code:'Verify code',password:'Connect account'})[step]}</button>}
                 {['code','password'].includes(step) && <button type="button" disabled={busy} onClick={()=>request('cancel')}>Start over</button>}
@@ -95,7 +97,9 @@ export default function Panel({admin}) {
               </form>
               {!['login','config'].includes(step) && <button className="logout" disabled={busy} onClick={()=>request('logout')}><LogOut/>Sign out of admin</button>}
             </>}
-        </section>}
+        </section>
+        {connected && <ChatSettings key={state.chat?.version || 'off'} {...{state,request,busy}}/>}
+        </div>}
     </main>
   </>
 }
