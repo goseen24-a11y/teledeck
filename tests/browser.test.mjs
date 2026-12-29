@@ -52,3 +52,19 @@ test('The address bar distinguishes Bengali and English queries from addresses a
     assert.equal(destination(value,'https://self.test'),null)
   }
 })
+
+import {inspectHome} from '../lib/home-check.mjs'
+
+test('Mini app checks report redirects and HTTP errors without sharing target URLs',async()=>{
+  const check=await inspectHome(async(url,options)=>{
+    assert.equal(url,home)
+    assert.equal(options.redirect,'manual')
+    return Response.redirect('https://t.me/example?startapp=test')
+  })
+  assert.deepEqual(check,{status:302,issue:'Redirected by site',redirect:'telegram'})
+  assert.deepEqual(await inspectHome(async()=>new Response('denied',{status:403})),{status:403,issue:'HTTP 403'})
+})
+test('Mini app hints never serve the upstream document or login data',async()=>{
+  const check=await inspectHome(async()=>new Response('<script src="https://telegram.org/js/telegram-web-app.js"></script><div>Open in Telegram</div> private',{headers:{'Content-Type':'text/html'}}))
+  assert.deepEqual(check,{status:200,issue:null,html:true,telegramSdk:true,telegramLaunchPrompt:true})
+})
