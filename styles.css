@@ -408,3 +408,23 @@ main.privacy{max-width:560px;margin:6vh auto;line-height:1.6}
 .quickSites button{padding:9px 12px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.frameProgress:before{animation:none}}
+
+/* Keep the requested app in its own sandbox, including during retries. */
+.frameHost iframe.pendingApp{visibility:hidden}
+.appLaunch{min-height:100%;display:grid;place-items:center;background:linear-gradient(170deg,#f4f6fd,#fff 78%);padding:32px 20px}
+.launchPanel{max-width:455px;text-align:center}
+.launchPanel h1{font-size:clamp(22px,3.6vw,28px);line-height:1.22;letter-spacing:-.8px;margin:18px 0 12px}
+.launchPanel>p{font-size:15px;line-height:1.6;color:#555e74}
+.launchIcon,.launchPanel>.spin{margin:auto;color:#5842cf}
+.launchIcon{width:60px;height:60px;border-radius:19px;display:grid;place-items:center;background:#eae7ff}
+.launchIcon svg,.launchPanel>.spin{width:30px;height:30px}
+.launchPanel .launchIssue{margin-top:8px;font-size:13px}
+.launchActions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:24px 0}
+.webBrowser .launchActions button{padding:12px 18px;border-radius:12px;font-weight:600}
+.webBrowser .launchActions .primary:hover{color:white;background:#5437c9}
+.webBrowser .launchActions .showFrame{border:1px solid #dbe0ee;background:white}
+.webBrowser .launchActions .showFrame:hover{background:#f3f2ff}
+.launchPanel a{color:#5842cf;font-size:14px}
+@media(max-width:410px){
+.launchActions{flex-direction:column;gap:9px}
+}

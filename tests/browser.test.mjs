@@ -68,3 +68,20 @@ test('Mini app hints never serve the upstream document or login data',async()=>{
   const check=await inspectHome(async()=>new Response('<script src="https://telegram.org/js/telegram-web-app.js"></script><div>Open in Telegram</div> private',{headers:{'Content-Type':'text/html'}}))
   assert.deepEqual(check,{status:200,issue:null,html:true,telegramSdk:true,telegramLaunchPrompt:true})
 })
+
+import {isMiniApp,isAppReady} from '../lib/browser.mjs'
+
+test('Only the Gmail Farmer mini app route gets the launch screen',()=>{
+  for(const url of [home,home.slice(0,-1),home+'?lang=bn']) assert.equal(isMiniApp(url),true)
+  for(const url of ['',googleHome,'https://gmailfarmer.com.example.org/miniapp/','https://gmailfarmer.com/other']) assert.equal(isMiniApp(url),false)
+})
+test('Only a readiness event from the exact app window and origin reveals it automatically',()=>{
+  const source={}
+  const event={origin:'https://gmailfarmer.com',source,data:{eventType:'web_app_ready'}}
+  assert.ok(isAppReady(event,source))
+  assert.ok(isAppReady({...event,data:JSON.stringify(event.data)},source))
+  assert.ok(!isAppReady(event,{}))
+  assert.ok(!isAppReady({...event,origin:'https://another.example'},source))
+  for(const data of [null,'bad','{}',{eventType:'iframe_ready'}])
+    assert.ok(!isAppReady({...event,data},source))
+})

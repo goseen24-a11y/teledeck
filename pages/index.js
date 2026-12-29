@@ -2,7 +2,8 @@ import Head from 'next/head'
 import Link from 'next/link'
 import {useEffect,useRef,useState} from 'react'
 import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronDown,Globe2,House,Info,Maximize,MessageSquare,Minimize,Plus,RotateCw,Search,Settings2,X} from 'lucide-react'
-import {destination,engines,frameUrl,googleHome,home,navigate,newTab,searchInfo,searchUrl} from '../lib/browser.mjs'
+import MiniAppFrame from '../ui/MiniAppFrame'
+import {destination,engines,frameUrl,googleHome,home,isMiniApp,navigate,newTab,searchInfo,searchUrl} from '../lib/browser.mjs'
 
 function label(url){
   if(!url) return 'New tab'
@@ -57,8 +58,6 @@ export default function Browser(){
   const [draft,edit]=useState(home)
   const [invalid,warn]=useState(false)
   const [help,explain]=useState(false)
-  const [issue,status]=useState(null)
-  const [dismissed,dismiss]=useState(false)
   const [full,expand]=useState(false)
   const nextId=useRef(2)
   const bar=useRef(null)
@@ -66,12 +65,6 @@ export default function Browser(){
   const tab=tabs.find(t=>t.id===active)
   const url=locationOf(tab)
   const search=searchInfo(url)
-  useEffect(()=>{
-    const controller=new AbortController()
-    fetch('/api/home-status',{signal:controller.signal,credentials:'omit'})
-      .then(r=>r.json()).then(data=>status(data.issue)).catch(()=>{})
-    return ()=>controller.abort()
-  },[])
   useEffect(()=>{
     strip.current?.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
     if(!url) bar.current?.focus()
@@ -86,7 +79,6 @@ export default function Browser(){
     edit(locationOf(t))
     warn(false)
     explain(false)
-    dismiss(false)
   }
   function add(){
     const t=newTab(nextId.current++)
@@ -155,11 +147,6 @@ export default function Browser(){
           requestAnimationFrame(()=>{bar.current?.focus();bar.current?.select()})
         }}><Search/><span>{search.query}</span></button>
       </div>}
-      {url===home && issue && !dismissed && <div className="browserProblem" role="status">
-        <span>Homepage check · {issue}. The site may not display here.</span>
-        <button onClick={()=>go(0)}>Retry</button>
-        <Tool title="Dismiss" onClick={()=>dismiss(true)}><X/></Tool>
-      </div>}
       {help && <div className="pageDetails">
         <div><strong>{label(url)}</strong><Tool title="Close information" onClick={()=>explain(false)}><ChevronDown/></Tool></div>
         <p>Type a site or search Google in the address bar. Choose Bing or Wikipedia to repeat a search. The arrows track addresses entered here. Links inside a site may change its page without updating the bar. Some sites block embedding or require their own app. Pop-ups and redirects out of this browser are disabled.</p>
@@ -168,7 +155,8 @@ export default function Browser(){
       <div className="webContent">
         {tabs.map(t=>{
           const src=locationOf(t)
-          return src ? <PageFrame key={t.id+'-'+t.revision} src={src} hidden={t!==tab} onRetry={()=>go(0)}/> :
+          const Frame=isMiniApp(src)?MiniAppFrame:PageFrame
+          return src ? <Frame key={t.id+'-'+t.revision} src={src} hidden={t!==tab} onRetry={()=>go(0)}/> :
             <div key={t.id} hidden={t!==tab} className="startHost"><StartPage onGo={open}/></div>
         })}
       </div>
