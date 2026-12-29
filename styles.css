@@ -331,3 +331,49 @@ main.privacy{max-width:560px;margin:6vh auto;line-height:1.6}
   .visitor .messages{min-height:86px}
   .photoBubble img{max-height:215px}
 }
+
+/* Embedded browser */
+.webBrowser{height:100vh;height:100dvh;display:flex;flex-direction:column;isolation:isolate;background:white;color:#303645;font-size:14px}
+.webBrowser button,.browserLinks a{border-radius:50%;padding:8px;flex:none}
+.webBrowser button:hover,.browserLinks a:hover{color:inherit;background:#252e4210}
+.webBrowser button:disabled{opacity:.32;background:none}
+.tabline,.openTabs,.webTab,.browserBar,.webAddress,.browserLinks,.browserProblem,.pageDetails>div{display:flex;align-items:center}
+.tabline{padding:6px 10px 0;gap:5px;background:#e6ebf5}
+.openTabs{overflow-x:auto;scrollbar-width:none;gap:3px}
+.webTab{gap:4px;padding:4px 8px;flex:1 1 230px;min-width:114px;max-width:230px;border-radius:13px 13px 0 0;background:#dce3f0}
+.webTab[aria-current=true]{background:white}
+.webTab button:first-child{justify-content:start;flex:auto;min-width:0;border-radius:7px;font-size:13px;font-weight:500;padding:7px}
+.webTab button:first-child svg{width:16px;height:16px;color:#514ac8}
+.webTab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.webTab button:last-child{padding:5px}
+.webTab button:last-child svg{width:15px;height:15px}
+.browserLinks{margin-left:auto;gap:4px;align-self:center;padding-bottom:5px}
+.browserLinks a:first-child{padding-inline:12px;border-radius:20px;font-size:13px}
+.browserBar{padding:7px 12px;gap:4px;border-bottom:1px solid #e1e4eb;position:relative}
+.webAddress{flex:1;min-width:0;margin:0 7px;border-radius:25px;padding:2px 4px;background:#f0f3f9}
+.webAddress:focus-within{box-shadow:0 0 0 2px #7162e1;background:white}
+.webAddress input{flex:1;padding:0 8px 0 4px;border:0;outline:none;height:33px;background:none;font-size:15px}
+.webAddress svg{width:16px;height:16px}
+.webContent{position:relative;flex:1;min-height:0}
+.webContent iframe{width:100%;height:100%;border:0;position:absolute;inset:0;background:white}
+.webBrowser.expanded .tabline{display:none}
+.blankTab:not([hidden]){display:grid;place-content:center;justify-items:center;height:100%;gap:20px;background:linear-gradient(#f6f8ff,#fff)}
+.blankTab>svg{width:54px;height:54px;color:#7162e1;stroke-width:1.35}
+.blankTab button,.pageDetails button:last-child{border-radius:20px;background:#e8e7ff;color:#514ac8;padding:10px 17px}
+.browserProblem{background:#fff5df;color:#64460e;padding:5px 15px;font-size:13px;gap:8px}
+.browserProblem span{flex:1}
+.browserProblem button{border-radius:8px}
+.pageDetails{position:absolute;top:103px;left:12px;z-index:2;width:min(360px,94%);background:white;padding:16px 20px 20px;border:1px solid #e1e4eb;box-shadow:0 10px 32px #14193120;border-radius:17px}
+.expanded .pageDetails{top:56px}
+.pageDetails>div{justify-content:space-between;overflow-wrap:anywhere}
+.pageDetails p{font-size:14px;margin:12px 0}
+@media(max-width:620px){
+.tabline{padding:5px 6px 0;gap:2px}
+.browserLinks a span{display:none}
+.browserLinks a:first-child{padding-inline:8px}
+.browserBar{gap:0;padding:7px 4px}
+.browserBar button{padding:8px 6px}
+.webAddress{margin:0 3px}
+.webAddress input{font-size:16px}
+.browserProblem{padding:6px 10px;gap:0;font-size:12px}
+}
