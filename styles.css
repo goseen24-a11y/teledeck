@@ -348,7 +348,7 @@ main.privacy{max-width:560px;margin:6vh auto;line-height:1.6}
 .webTab button:last-child{padding:5px}
 .webTab button:last-child svg{width:15px;height:15px}
 .browserLinks{margin-left:auto;gap:4px;align-self:center;padding-bottom:5px}
-.browserLinks a:first-child{padding-inline:12px;border-radius:20px;font-size:13px}
+.browserLinks a[aria-label="Open chat"],.browserLinks .quickGoogle{padding-inline:12px;border-radius:20px;font-size:13px}
 .browserBar{padding:7px 12px;gap:4px;border-bottom:1px solid #e1e4eb;position:relative}
 .webAddress{flex:1;min-width:0;margin:0 7px;border-radius:25px;padding:2px 4px;background:#f0f3f9}
 .webAddress:focus-within{box-shadow:0 0 0 2px #7162e1;background:white}
@@ -370,10 +370,41 @@ main.privacy{max-width:560px;margin:6vh auto;line-height:1.6}
 @media(max-width:620px){
 .tabline{padding:5px 6px 0;gap:2px}
 .browserLinks a span{display:none}
-.browserLinks a:first-child{padding-inline:8px}
+.browserLinks a[aria-label="Open chat"]{padding-inline:8px}
+.browserLinks .quickGoogle{padding-inline:8px;gap:5px}
+.browserLinks .quickGoogle svg{width:15px;height:15px}
 .browserBar{gap:0;padding:7px 4px}
 .browserBar button{padding:8px 6px}
 .webAddress{margin:0 3px}
 .webAddress input{font-size:16px}
 .browserProblem{padding:6px 10px;gap:0;font-size:12px}
 }
+.frameHost,.startHost{position:absolute;inset:0;overflow:auto}
+.frameProgress{height:3px;position:absolute;inset:0 0 auto;overflow:hidden;z-index:1;background:#e9ebfc}
+.frameProgress:before{content:'';display:block;width:34%;height:100%;background:#6856df;animation:progress 1.3s ease-in-out infinite}
+@keyframes progress{from{transform:translateX(-110%)}to{transform:translateX(310%)}}
+.slowPage{position:absolute;z-index:2;left:50%;top:18px;transform:translateX(-50%);width:max-content;background:white;box-shadow:0 3px 18px #3333;border-radius:16px;padding:4px 14px}
+.slowPage button{color:var(--brand)}
+.engineRow{display:flex;align-items:center;gap:6px;background:white;padding:6px 16px;border-bottom:1px solid #e1e4eb}
+.engineRow>span{font-size:13px;color:var(--muted);padding-right:6px}
+.engineRow button{padding:6px 12px;border-radius:20px;font-size:13px}
+.engineRow button[aria-pressed=true]{color:#4531b9;background:#eeebff}
+.engineRow .editQuery{flex-shrink:1;min-width:0;margin-left:auto;color:#505a73}
+.editQuery span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:30vw}
+.blankTab:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:335px;padding:16px}
+.startIcon{padding:16px;border-radius:24px;background:#e9e7ff;color:#514ac8;line-height:0}
+.startIcon svg{width:34px;height:34px;stroke-width:1.6}
+.blankTab h1{font-size:30px;letter-spacing:-1.2px}
+.startSearch{width:min(570px,100%);padding:7px 8px 7px 18px;display:flex;gap:9px;align-items:center;background:white;color:#525874;border-radius:30px;border:1px solid #e0e3ef;box-shadow:0 4px 18px #2020470d}
+.startSearch:focus-within{border-color:#7263ed}
+.startSearch input{flex:1;border:0;outline:0;padding:0;height:38px;font-size:16px}
+.startSearch button{padding:10px;background:#514ac8;color:white}
+.quickSites{display:flex;gap:10px}
+.quickSites button{background:white;border:1px solid #e0e3ef;color:#444965}
+@media(max-width:620px){
+.engineRow{padding:5px 6px;gap:2px}
+.engineRow>span,.editQuery span{display:none}
+.engineRow button{padding:7px 10px}
+.quickSites button{padding:9px 12px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.frameProgress:before{animation:none}}

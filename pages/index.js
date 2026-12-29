@@ -1,14 +1,54 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import {useEffect,useRef,useState} from 'react'
-import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronDown,Globe2,House,Info,Maximize,MessageSquare,Minimize,Plus,RotateCw,Settings2,X} from 'lucide-react'
-import {address,home,navigate,newTab} from '../lib/browser.mjs'
+import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronDown,Globe2,House,Info,Maximize,MessageSquare,Minimize,Plus,RotateCw,Search,Settings2,X} from 'lucide-react'
+import {destination,engines,frameUrl,googleHome,home,navigate,newTab,searchInfo,searchUrl} from '../lib/browser.mjs'
 
-const label=url=>url===home ? 'Gmail Farmer' : url ? new URL(url).hostname : 'New tab'
+function label(url){
+  if(!url) return 'New tab'
+  if(url===home) return 'Gmail Farmer'
+  if(url===googleHome) return 'Google'
+  const search=searchInfo(url)
+  return search ? search.query+' · '+search.engine : new URL(url).hostname
+}
 const locationOf=tab=>tab.entries[tab.index]
 
 function Tool({title,children,...props}){
   return <button type="button" aria-label={title} title={title} {...props}>{children}</button>
+}
+
+function PageFrame({src,hidden,onRetry}){
+  const [waiting,setWaiting]=useState(true)
+  const [slow,showSlow]=useState(false)
+  useEffect(()=>{
+    if(!waiting) return
+    const timer=setTimeout(()=>showSlow(true),12000)
+    return ()=>clearTimeout(timer)
+  },[waiting])
+  return <div className="frameHost" hidden={hidden}>
+    {waiting && <div className="frameProgress" role="progressbar" aria-label="Loading page"/>}
+    {waiting && slow && <div className="slowPage">Still loading… <button onClick={onRetry}>Retry</button></div>}
+    <iframe title={label(src)} src={frameUrl(src)} onLoad={()=>setWaiting(false)}
+      referrerPolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin"/>
+  </div>
+}
+
+function StartPage({onGo}){
+  const [query,type]=useState('')
+  return <div className="blankTab">
+    <div className="startIcon"><Globe2/></div>
+    <h1>New tab</h1>
+    <form onSubmit={e=>{e.preventDefault();onGo(query)}} className="startSearch">
+      <Search/>
+      <input aria-label="New tab search" value={query} placeholder="Search Google or enter a website"
+        maxLength={4096} onChange={e=>type(e.target.value)} autoComplete="off"/>
+      <button aria-label="Submit search" disabled={!query.trim()}><ArrowRight/></button>
+    </form>
+    <div className="quickSites">
+      <button onClick={()=>onGo(googleHome)}><Search/>Google</button>
+      <button onClick={()=>onGo(home)}>Gmail Farmer <ArrowUpRight/></button>
+    </div>
+  </div>
 }
 
 export default function Browser(){
@@ -25,6 +65,7 @@ export default function Browser(){
   const strip=useRef(null)
   const tab=tabs.find(t=>t.id===active)
   const url=locationOf(tab)
+  const search=searchInfo(url)
   useEffect(()=>{
     const controller=new AbortController()
     fetch('/api/home-status',{signal:controller.signal,credentials:'omit'})
@@ -64,10 +105,9 @@ export default function Browser(){
     activate(updated)
     bar.current?.blur()
   }
-  function submit(event){
-    event.preventDefault()
-    const value=address(draft,window.location.origin)
-    if(!value) return warn(true)
+  function open(valueEntered){
+    const value=destination(valueEntered,window.location.origin)
+    if(!value){explain(false);warn(true);return}
     go(value)
   }
   return <>
@@ -82,20 +122,22 @@ export default function Browser(){
         </div>
         <Tool title="New tab" disabled={tabs.length>=10} onClick={add}><Plus/></Tool>
         <div className="browserLinks">
+          {url===home && <button type="button" className="quickGoogle" onClick={()=>go(googleHome)}
+            title="Open Google" aria-label="Open Google"><Search/><span>Google</span></button>}
           <Link href="/chat" title="Open chat" aria-label="Open chat"><MessageSquare/><span>Chat</span></Link>
           <Link href="/admin" aria-label="Admin panel" title="Admin panel"><Settings2/></Link>
         </div>
       </div>
-      <form className="browserBar" onSubmit={submit}>
+      <form className="browserBar" onSubmit={event=>{event.preventDefault();open(draft)}}>
         <Tool title="Back" disabled={tab.index===0} onClick={()=>go(-1)}><ArrowLeft/></Tool>
         <Tool title="Forward" disabled={tab.index===tab.entries.length-1} onClick={()=>go(1)}><ArrowRight/></Tool>
         <Tool title="Reload" disabled={!url} onClick={()=>go(0)}><RotateCw/></Tool>
         <Tool title="Home" onClick={()=>go(home)}><House/></Tool>
         <div className="webAddress">
           <Tool title="Page information" aria-expanded={help} onClick={()=>{explain(!help);warn(false)}}><Info/></Tool>
-          <input type="text" inputMode="url" aria-label="Web address" ref={bar} value={draft}
-            autoCapitalize="none" autoComplete="off" spellCheck="false" enterKeyHint="go"
-            placeholder="Enter an HTTPS address" onFocus={e=>e.target.select()}
+          <input type="text" inputMode="search" aria-label="Web address" ref={bar} value={draft}
+            autoCapitalize="none" autoComplete="off" spellCheck="false" enterKeyHint="search" maxLength={4096}
+            placeholder="Search Google or enter a website" onFocus={e=>e.target.select()}
             onChange={e=>{edit(e.target.value);warn(false)}} onKeyDown={e=>{
               if(e.key==='Escape'){edit(url);bar.current?.blur()}
             }}/>
@@ -103,7 +145,16 @@ export default function Browser(){
         </div>
         <Tool title={full?'Exit focus mode':'Focus mode'} onClick={()=>expand(!full)}>{full?<Minimize/>:<Maximize/>}</Tool>
       </form>
-      {invalid && <div className="browserProblem" role="alert">Enter an external HTTPS web address.</div>}
+      {invalid && <div className="browserProblem" role="alert">Enter a search term or a valid external web address.</div>}
+      {search && <div className="engineRow" aria-label="Search providers">
+        <span>Search with</span>
+        {engines.map(engine=><button key={engine} aria-pressed={search.engine===engine}
+          onClick={()=>go(searchUrl(search.query,engine))}>{engine}</button>)}
+        <button className="editQuery" title="Edit search" aria-label="Edit search" onClick={()=>{
+          edit(search.query)
+          requestAnimationFrame(()=>{bar.current?.focus();bar.current?.select()})
+        }}><Search/><span>{search.query}</span></button>
+      </div>}
       {url===home && issue && !dismissed && <div className="browserProblem" role="status">
         <span>Homepage check · {issue}. The site may not display here.</span>
         <button onClick={()=>go(0)}>Retry</button>
@@ -111,17 +162,14 @@ export default function Browser(){
       </div>}
       {help && <div className="pageDetails">
         <div><strong>{label(url)}</strong><Tool title="Close information" onClick={()=>explain(false)}><ChevronDown/></Tool></div>
-        <p>The bar and arrows track addresses entered here. Links inside a site may change its page without updating the bar. Some sites block embedding or require their own app. Pop-ups and redirects out of this browser are disabled.</p>
+        <p>Type a site or search Google in the address bar. Choose Bing or Wikipedia to repeat a search. The arrows track addresses entered here. Links inside a site may change its page without updating the bar. Some sites block embedding or require their own app. Pop-ups and redirects out of this browser are disabled.</p>
         {url && <button onClick={()=>go(0)}><RotateCw/>Reload page</button>}
       </div>}
       <div className="webContent">
         {tabs.map(t=>{
           const src=locationOf(t)
-          return src ? <iframe key={t.id+'-'+t.revision} title={label(src)} hidden={t!==tab}
-            src={src} referrerPolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin"/> :
-            <div key={t.id} className="blankTab" hidden={t!==tab}>
-              <Globe2/><h1>New tab</h1><button onClick={()=>go(home)}>Gmail Farmer <ArrowUpRight/></button>
-            </div>
+          return src ? <PageFrame key={t.id+'-'+t.revision} src={src} hidden={t!==tab} onRetry={()=>go(0)}/> :
+            <div key={t.id} hidden={t!==tab} className="startHost"><StartPage onGo={open}/></div>
         })}
       </div>
     </main>
